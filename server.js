@@ -113,6 +113,61 @@ app.post("/api/respond", async (req, res) => {
     } else if (mode === "impression") {
       userPrompt = `Contexto estructurado:\n${contextBlock}\n\nCon esos antecedentes, redacta una impresión breve, prudente, clara y sin diagnóstico formal.`;
     } else if (mode === "draft_email") {
+      userPrompt = `Contexto estructurado:\n${contextBlock}\n\nDestinatario:\nNombre: ${safeText(recipient?.nombre)}\nRol: ${safeText(recipient?.rol)}\nCorreo: ${safeText(recipient?.email)}\n\nRedacta solo el cuerpo del correo.`;
+    } else {
+      userPrompt = `Contexto estructurado:\n${contextBlock}\n\nMensaje: ${safeText(userMessage)}`;
+    }
+
+    const compactHistory = Array.isArray(history)
+      ? history.slice(-8).map(item => ({
+          role: item.role === "assistant" ? "assistant" : "user",
+          content: safeText(item.content)
+        })).filter(item => item.content)
+      : [];
+
+    const response = await openai.responses.create({
+      model: process.env.OPENAI_MODEL || "gpt-4.1",
+      instructions: systemPrompt,
+      input: [
+        ...compactHistory,
+        { role: "user", content: userPrompt }
+      ]
+    });
+
+    const text = extractText(response);
+
+    return res.json({
+      text,
+      responseId: response.id || null
+    });
+
+  } catch (error) {
+    console.error("OPENAI ERROR FULL:", error);
+
+    return res.status(500).json({
+      error: error?.message || "Error generando respuesta",
+      details: error?.error || null,
+      status: error?.status || null
+    });
+  }
+});
+
+    const {
+      mode = "free_chat",
+      userMessage = "",
+      state = {},
+      history = [],
+      recipient = null
+    } = req.body || {};
+
+    const contextBlock = buildContextBlock(state, mode);
+
+    let userPrompt = "";
+    if (mode === "free_chat") {
+      userPrompt = `Contexto estructurado:\n${contextBlock}\n\nMensaje del estudiante:\n${safeText(userMessage)}\n\nResponde como Dunnie.`;
+    } else if (mode === "impression") {
+      userPrompt = `Contexto estructurado:\n${contextBlock}\n\nCon esos antecedentes, redacta una impresión breve, prudente, clara y sin diagnóstico formal.`;
+    } else if (mode === "draft_email") {
       userPrompt = `Contexto estructurado:\n${contextBlock}\n\nDestinatario:\nNombre: ${safeText(recipient?.nombre)}\nRol: ${safeText(recipient?.rol)}\nCorreo: ${safeText(recipient?.email)}\n\nRedacta solo el cuerpo del correo. Debe sonar humano y breve.`;
     } else {
       userPrompt = `Contexto estructurado:\n${contextBlock}\n\nMensaje: ${safeText(userMessage)}`;
