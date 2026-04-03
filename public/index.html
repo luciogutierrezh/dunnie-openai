@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dunnie · Bienestar Dunalastair</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div id="widget" class="hidden">
+    <div class="header">
+      <div class="header-logo"><img src="/dunnie-logo.jpg" alt="Dunnie" class="logo-dunnie"></div>
+      <div class="header-copy">
+        <div class="header-title">Dunnie</div>
+        <div class="header-sub">Bienestar Dunalastair Las Condes</div>
+      </div>
+      <div class="header-status"><span class="dot"></span><span>Aquí para ti</span></div>
+      <button class="close" id="closeBtn" aria-label="Cerrar">×</button>
+    </div>
+
+    <div class="banner">Acompañamiento inicial para estudiantes. No reemplaza atención profesional ni protocolos del colegio.</div>
+    <div class="progress" id="progress"></div>
+    <div id="messages"></div>
+    <div id="chips"></div>
+    <div class="input-wrap">
+      <textarea id="input" rows="1" placeholder="Escríbeme lo que quieras..."></textarea>
+      <button id="send" title="Enviar">➤</button>
+    </div>
+    <div class="footer-strip">Urgencia o riesgo inmediato: Fono Infancia 147 · Saludable Mente 600 360 7777</div>
+  </div>
+
+  <div id="launcher">
+    <div id="launcherTip">Hola, soy Dunnie</div>
+    <button id="launcherBtn" aria-label="Abrir Dunnie">
+      <img src="/dunnie-logo.jpg" alt="Abrir Dunnie" class="logo-dunnie">
+    </button>
+  </div>
+
+  <div class="hint" id="screenHint">Haz clic en el logo para abrir Dunnie</div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
