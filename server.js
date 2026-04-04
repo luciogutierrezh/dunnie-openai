@@ -102,36 +102,6 @@ function isRetryable(error) {
 }
 
 function localFallback(mode, state = {}, recipient = null) {
-  const supportive = [
-    "Te leí y sigo aquí contigo. Si quieres, puedes contarme un poco más o avanzar paso a paso.",
-    "Entiendo. Aunque ahora no pude generar una respuesta más elaborada, igual podemos seguir acompañando esto contigo.",
-    "Gracias por seguir aquí. Si quieres, podemos continuar con calma y ordenar mejor lo que te está pasando.",
-    "No quiero que un problema técnico corte este espacio. Podemos seguir conversando o tomar una opción concreta."
-  ];
-
-  const pick = supportive[Math.floor(Math.random() * supportive.length)];
-
-  if (mode === "draft_email") {
-    const toName = safeText(recipient?.nombre) || "[destinatario]";
-    return `Estimad@ ${toName},
-
-Me gustaría conversar porque no lo estoy pasando del todo bien y me ayudaría tener un espacio para hablar.
-
-Muchas gracias.`;
-  }
-
-  if (mode === "impression") {
-    if (
-      ["moderado", "severo"].includes(safeText(state.beckLevel).toLowerCase()) ||
-      (typeof state.ebipqScore === "number" && state.ebipqScore >= 8)
-    ) {
-      return "Lo que aparece aquí sugiere que sería importante no dejar esto solo. Sería recomendable pedir apoyo a un adulto de confianza o a un profesional del colegio.";
-    }
-    return "Lo que cuentas merece atención y cuidado. No hace falta esperar a sentirte mucho peor para hablar con alguien que pueda ayudarte.";
-  }
-
-  return pick;
-}
   if (mode === "draft_email") {
     const toName = safeText(recipient?.nombre) || "[destinatario]";
     return `Estimad@ ${toName},\n\nMe gustaría conversar porque no lo estoy pasando del todo bien y me ayudaría tener un espacio para hablar.\n\nMuchas gracias.`;
