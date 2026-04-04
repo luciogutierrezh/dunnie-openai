@@ -59,13 +59,14 @@ async function bot(text, extraClass="") {
   addBubble(text, "bot", extraClass);
 }
 
-function setChips(items=[]) {
+function setChips(items = []) {
   el.chips.innerHTML = "";
   items.forEach(item => {
     const b = document.createElement("button");
     b.className = "chip";
     b.textContent = item.label;
-    b.onclick = () => handleChoice(item.value, item.label);
+    b.dataset.value = item.value;
+    b.dataset.label = item.label;
     el.chips.appendChild(b);
   });
 }
