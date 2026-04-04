@@ -13,8 +13,11 @@ const __dirname = path.dirname(__filename);
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const MODEL = process.env.OPENAI_MODEL || "gpt-5.4";
-const openai = process.env.OPENAI_API_KEY ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY }) : null;
+const MODEL = process.env.OPENAI_MODEL || "gpt-4.1";
+
+const openai = process.env.OPENAI_API_KEY
+  ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
+  : null;
 
 app.use(cors());
 app.use(express.json({ limit: "1mb" }));
@@ -29,173 +32,76 @@ let systemPrompt = "";
 async function loadConfig() {
   const [configRaw, promptRaw] = await Promise.all([
     fs.readFile(configPath, "utf8"),
-    fs.readFile(promptPath, "utf8")
+    fs.readFile(promptPath, "utf8"),
   ]);
   dunnieConfig = JSON.parse(configRaw);
   systemPrompt = promptRaw;
 }
 
-await loadConfig();
-
 function safeText(value) {
-  if (!value) return "";
-  return String(value).trim();
+  return value ? String(value).trim() : "";
 }
 
 function buildContextBlock(state = {}, mode = "free_chat") {
-  const lines = [
+  return [
     `Modo: ${mode}`,
     `Nombre: ${safeText(state.nombre) || "No informado"}`,
     `Nivel: ${safeText(state.nivel) || "No informado"}`,
-    `Tema declarado: ${safeText(state.intent) || "No informado"}`,
-    `Resumen previo: ${safeText(state.summary) || "Sin resumen"}`,
-    `BDI-Y score: ${state.beckScore ?? "No aplicado"}`,
-    `BDI-Y nivel: ${safeText(state.beckLevel) || "No aplicado"}`,
-    `EBIPQ score: ${state.ebipqScore ?? "No aplicado"}`,
-    `Tipo de destinatario solicitado: ${safeText(state.recipientType) || "No aplica"}`
-  ];
-  return lines.join("\n");
+    `Resumen: ${safeText(state.summary) || "Sin resumen"}`
+  ].join("\n");
 }
 
 function extractText(response) {
-  if (!response) return "";
-  if (typeof response.output_text === "string" && response.output_text.trim()) {
-    return response.output_text.trim();
-  }
-  const output = Array.isArray(response.output) ? response.output : [];
-  const parts = [];
-  for (const item of output) {
-    if (!item || !Array.isArray(item.content)) continue;
-    for (const c of item.content) {
-      if (c.type === "output_text" && c.text) parts.push(c.text);
-    }
-  }
-  return parts.join("\n").trim();
+  if (response.output_text) return response.output_text;
+  return "";
 }
 
 app.get("/health", (req, res) => {
-  res.json({
-    ok: true,
-    app: "Dunnie",
-    model: MODEL,
-    hasApiKey: Boolean(process.env.OPENAI_API_KEY)
-  });
+  res.json({ ok: true });
 });
 
-app.get("/api/config", (req, res) => {
-  res.json({
-    config: dunnieConfig,
-    logoFallback: "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4RacRXhpZgAASUkqAAgAAAADABIBAwABAAAAAQAAADEBAgAHAAAAMgAAAGmHBAABAAAAOgAAAMgAAABQaWNhc2EAAAYAAJAHAAQAAAAwMjIwAaADAAEAAAABAAAAAqAEAAEAAAAABAAAA6AEAAEAA..." // shortened in transport not used by app
-  });
+app.get("/api/config", async (req, res) => {
+  try {
+    if (!dunnieConfig) await loadConfig();
+    res.json({ config: dunnieConfig });
+  } catch (e) {
+    res.status(500).json({ error: "Config error" });
+  }
 });
 
 app.post("/api/respond", async (req, res) => {
   try {
     if (!openai) {
       return res.status(500).json({
-        error: "OPENAI_API_KEY no está configurada en el servidor."
+        error: "Falta OPENAI_API_KEY"
       });
     }
 
-    const {
-      mode = "free_chat",
-      userMessage = "",
-      state = {},
-      history = [],
-      recipient = null
-    } = req.body || {};
+    const { userMessage = "", state = {}, history = [] } = req.body;
 
-    const contextBlock = buildContextBlock(state, mode);
-
-    let userPrompt = "";
-    if (mode === "free_chat") {
-      userPrompt = `Contexto estructurado:\n${contextBlock}\n\nMensaje del estudiante:\n${safeText(userMessage)}\n\nResponde como Dunnie.`;
-    } else if (mode === "impression") {
-      userPrompt = `Contexto estructurado:\n${contextBlock}\n\nCon esos antecedentes, redacta una impresión breve, prudente, clara y sin diagnóstico formal.`;
-    } else if (mode === "draft_email") {
-      userPrompt = `Contexto estructurado:\n${contextBlock}\n\nDestinatario:\nNombre: ${safeText(recipient?.nombre)}\nRol: ${safeText(recipient?.rol)}\nCorreo: ${safeText(recipient?.email)}\n\nRedacta solo el cuerpo del correo.`;
-    } else {
-      userPrompt = `Contexto estructurado:\n${contextBlock}\n\nMensaje: ${safeText(userMessage)}`;
-    }
-
-    const compactHistory = Array.isArray(history)
-      ? history.slice(-8).map(item => ({
-          role: item.role === "assistant" ? "assistant" : "user",
-          content: safeText(item.content)
-        })).filter(item => item.content)
-      : [];
-
-    const response = await openai.responses.create({
-      model: process.env.OPENAI_MODEL || "gpt-4.1",
-      instructions: systemPrompt,
-      input: [
-        ...compactHistory,
-        { role: "user", content: userPrompt }
-      ]
-    });
-
-    const text = extractText(response);
-
-    return res.json({
-      text,
-      responseId: response.id || null
-    });
-
-  } catch (error) {
-    console.error("OPENAI ERROR FULL:", error);
-
-    return res.status(500).json({
-      error: error?.message || "Error generando respuesta",
-      details: error?.error || null,
-      status: error?.status || null
-    });
-  }
-});
-
-    const {
-      mode = "free_chat",
-      userMessage = "",
-      state = {},
-      history = [],
-      recipient = null
-    } = req.body || {};
-
-    const contextBlock = buildContextBlock(state, mode);
-
-    let userPrompt = "";
-    if (mode === "free_chat") {
-      userPrompt = `Contexto estructurado:\n${contextBlock}\n\nMensaje del estudiante:\n${safeText(userMessage)}\n\nResponde como Dunnie.`;
-    } else if (mode === "impression") {
-      userPrompt = `Contexto estructurado:\n${contextBlock}\n\nCon esos antecedentes, redacta una impresión breve, prudente, clara y sin diagnóstico formal.`;
-    } else if (mode === "draft_email") {
-      userPrompt = `Contexto estructurado:\n${contextBlock}\n\nDestinatario:\nNombre: ${safeText(recipient?.nombre)}\nRol: ${safeText(recipient?.rol)}\nCorreo: ${safeText(recipient?.email)}\n\nRedacta solo el cuerpo del correo. Debe sonar humano y breve.`;
-    } else {
-      userPrompt = `Contexto estructurado:\n${contextBlock}\n\nMensaje: ${safeText(userMessage)}`;
-    }
-
-    const compactHistory = Array.isArray(history)
-      ? history.slice(-8).map(item => ({
-          role: item.role === "assistant" ? "assistant" : "user",
-          content: safeText(item.content)
-        })).filter(item => item.content)
-      : [];
+    const context = buildContextBlock(state);
 
     const response = await openai.responses.create({
       model: MODEL,
-      reasoning: { effort: "low" },
-      instructions: systemPrompt,
       input: [
-        ...compactHistory,
-        { role: "user", content: userPrompt }
+        ...history.slice(-6),
+        {
+          role: "user",
+          content: `Contexto:\n${context}\n\nMensaje:\n${userMessage}`
+        }
       ]
     });
 
     const text = extractText(response);
-    res.json({ text, responseId: response.id || null });
+
+    res.json({ text });
+
   } catch (error) {
-    console.error("Error /api/respond", error);
+    console.error("ERROR OPENAI:", error);
+
     res.status(500).json({
-      error: "No fue posible generar una respuesta en este momento."
+      error: error.message,
+      status: error.status
     });
   }
 });
@@ -204,6 +110,13 @@ app.get("/", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "index.html"));
 });
 
-app.listen(PORT, () => {
-  console.log(`Dunnie running on port ${PORT}`);
-});
+loadConfig()
+  .then(() => {
+    app.listen(PORT, () => {
+      console.log("RUNNING ON", PORT);
+    });
+  })
+  .catch((err) => {
+    console.error("BOOT ERROR", err);
+    process.exit(1);
+  });
