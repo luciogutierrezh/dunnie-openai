@@ -367,24 +367,15 @@ el.chips.addEventListener("click", async e => {
   const button = e.target.closest(".chip");
   if (!button) return;
 
-  const value = button.dataset.value;
-  const label = button.dataset.label || button.textContent;
-
   if (state.stage === "beck") {
     const selected = [...el.chips.querySelectorAll(".chip")].findIndex(x => x === button);
     if (selected > -1) {
-      addUser(label);
+      addUser(button.textContent);
       clearChips();
-      if (state.beckAnswers.length === 8 && selected >= 2 && !state.crisis) {
-        await crisisFlow();
-        return;
-      }
+      if (state.beckAnswers.length === 8 && selected >= 2 && !state.crisis) return crisisFlow();
       state.beckAnswers.push(selected);
-      if (state.beckAnswers.length < state.config.bdiY.length) {
-        askBeckItem(state.beckAnswers.length);
-      } else {
-        finishBeck();
-      }
+      if (state.beckAnswers.length < state.config.bdiY.length) askBeckItem(state.beckAnswers.length);
+      else finishBeck();
     }
     return;
   }
@@ -392,19 +383,13 @@ el.chips.addEventListener("click", async e => {
   if (state.stage === "ebipq") {
     const selected = [...el.chips.querySelectorAll(".chip")].findIndex(x => x === button);
     if (selected > -1) {
-      addUser(label);
+      addUser(button.textContent);
       clearChips();
       state.ebipqAnswers.push(selected);
-      if (state.ebipqAnswers.length < state.config.ebipq.length) {
-        askEbipqItem(state.ebipqAnswers.length);
-      } else {
-        finishEbipq();
-      }
+      if (state.ebipqAnswers.length < state.config.ebipq.length) askEbipqItem(state.ebipqAnswers.length);
+      else finishEbipq();
     }
-    return;
   }
-
-  await handleChoice(value, label);
 });
 
 async function boot() {
