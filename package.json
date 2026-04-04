@@ -1,9 +1,8 @@
 {
-  "name": "dunnie-openai-app",
-  "version": "1.0.0",
+  "name": "dunnie-openai-app-optimized",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
-  "description": "Dunnie wellbeing widget with secure OpenAI backend",
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js"

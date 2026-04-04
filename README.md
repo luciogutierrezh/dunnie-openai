@@ -1,83 +1,49 @@
-# Dunnie · OpenAI secure app
+# Dunnie optimized
 
-Aplicación web con frontend embebible y backend seguro para OpenAI.
+Versión optimizada para pruebas con arquitectura híbrida de modelos.
 
 ## Qué incluye
 
-- widget visual con el logo integrado
-- flujo Dunnie basado en tu guía
-- backend seguro con OpenAI Responses API
-- estructura separada para poder perfeccionarla más adelante
-- archivos listos para Render + iframe en Wix
+- widget visual con logo integrado
+- backend seguro con OpenAI API
+- routing de modelos por tipo de tarea
+- fallback automático entre modelos
+- fallback local seguro si no hay cuota o falla la API
+- estructura lista para crecer
 
-## Estructura
+## Modelos
 
-- `server.js` servidor Express y endpoint seguro `/api/respond`
-- `config/dunnie.config.json` personal del colegio, niveles y escalas
-- `config/system-prompt.md` instrucciones centrales de Dunnie
-- `public/index.html` interfaz
-- `public/app.js` lógica del frontend
-- `public/styles.css` estilos
-- `public/dunnie-logo.jpg` logo
-- `public/wix-embed-snippet.html` ejemplo de iframe
-- `.env.example` variables de entorno
+- conversación libre: OPENAI_MODEL_PRIMARY_CHAT
+- impresiones delicadas: OPENAI_MODEL_PRIMARY_CLINICAL
+- correos y tareas utilitarias: OPENAI_MODEL_PRIMARY_UTILITY
+- fallback A y B automáticos
 
-## Cómo correr localmente
+## Recomendación para pruebas
 
-1. Instala Node 18 o superior
-2. Duplica `.env.example` a `.env`
-3. Pon tu clave de OpenAI en `OPENAI_API_KEY`
-4. Instala dependencias:
+- OPENAI_MODEL_PRIMARY_CHAT=gpt-5.4-mini
+- OPENAI_MODEL_PRIMARY_CLINICAL=gpt-5.4
+- OPENAI_MODEL_PRIMARY_UTILITY=gpt-5.4-nano
+- OPENAI_MODEL_FALLBACK_A=gpt-5.4-nano
+- OPENAI_MODEL_FALLBACK_B=gpt-4.1-mini
 
-```bash
-npm install
-```
+Si quieres gastar todavía menos, deja el clínico también en gpt-5.4-mini.
 
-5. Inicia:
+## Cómo correr
 
-```bash
-npm start
-```
+1. Copia .env.example a .env
+2. Agrega OPENAI_API_KEY
+3. npm install
+4. npm start
 
-6. Abre:
+## Archivos clave
 
-```bash
-http://localhost:3000
-```
+- server.js
+- config/dunnie.config.json
+- config/system-prompt.md
+- public/index.html
+- public/app.js
+- public/styles.css
 
-## Cómo subir a Render
+## Wix
 
-1. Sube esta carpeta a un repo de GitHub
-2. En Render crea un `Web Service`
-3. Usa:
-   - Build Command: `npm install`
-   - Start Command: `npm start`
-4. En variables de entorno agrega:
-   - `OPENAI_API_KEY`
-   - `OPENAI_MODEL=gpt-5.4`
-5. Deploy
-
-## Cómo incrustar en Wix
-
-Usa el contenido de `public/wix-embed-snippet.html` cambiando la URL por la de Render.
-
-## Notas importantes
-
-- La API key nunca debe ir en el frontend
-- Esta app usa backend propio, porque OpenAI recomienda mantener la clave solo en servidor
-- El comportamiento no es una copia literal de ChatGPT. Es una integración vía OpenAI API con instrucciones específicas para Dunnie
-- La app no guarda conversaciones en base de datos
-- Puedes perfeccionarla editando:
-  - `config/system-prompt.md`
-  - `config/dunnie.config.json`
-  - `public/app.js`
-
-## Próximas mejoras posibles
-
-- panel de administración para actualizar STAFF
-- analytics básicos
-- streaming de respuestas
-- logging seguro
-- historial efímero por sesión
-- selector español/inglés
-- moderación adicional server-side
+Usa el archivo public/wix-embed-snippet.html como base para incrustarlo por iframe.

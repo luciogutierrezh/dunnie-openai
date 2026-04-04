@@ -4,27 +4,12 @@ const CONFIG_URL = "/api/config";
 const RESPOND_URL = "/api/respond";
 
 const state = {
-  config: null,
-  open: false,
-  stage: "idle",
-  nombre: "",
-  nivel: "",
-  intent: "",
-  summary: "",
-  beckAnswers: [],
-  ebipqAnswers: [],
-  beckScore: null,
-  beckLevel: "",
-  ebipqScore: null,
-  freeTurns: 0,
-  crisis: false,
-  history: []
+  config: null, open: false, stage: "idle", nombre: "", nivel: "", intent: "", summary: "",
+  beckAnswers: [], ebipqAnswers: [], beckScore: null, beckLevel: "", ebipqScore: null,
+  freeTurns: 0, crisis: false, history: []
 };
 
-const CRISIS_WORDS = [
-  "suicid","matarme","quiero morir","hacerme daño","autoles","cortarme","no quiero vivir",
-  "quitarme la vida","kill myself","hurt myself","self harm","better off dead"
-];
+const CRISIS_WORDS = ["suicid","matarme","quiero morir","hacerme daño","autoles","cortarme","no quiero vivir","kill myself","hurt myself","self harm","better off dead"];
 
 const el = {
   widget: document.getElementById("widget"),
@@ -39,66 +24,17 @@ const el = {
   logoEls: [...document.querySelectorAll(".logo-dunnie")]
 };
 
-function escapeHtml(value) {
-  return String(value)
-    .replaceAll("&","&amp;")
-    .replaceAll("<","&lt;")
-    .replaceAll(">","&gt;");
-}
-
-function nl2br(value) {
-  return escapeHtml(value).replace(/\n/g, "<br>");
-}
-
-function setLogoSources() {
-  el.logoEls.forEach(img => {
-    img.onerror = () => { img.src = LOGO_FALLBACK; };
-  });
-}
-
-async function loadConfig() {
-  const res = await fetch(CONFIG_URL);
-  const data = await res.json();
-  state.config = data.config;
-}
-
-function openWidget() {
-  state.open = true;
-  el.widget.classList.remove("hidden");
-  el.screenHint.style.display = "none";
-  if (!el.messages.children.length) {
-    startFlow();
-  }
-}
-
-function closeWidget() {
-  state.open = false;
-  el.widget.classList.add("hidden");
-}
-
-function setProgress(text="") {
-  el.progress.textContent = text;
-}
-
-function scrollBottom() {
-  setTimeout(() => {
-    el.messages.scrollTop = el.messages.scrollHeight;
-  }, 30);
-}
-
-function avatarBot() {
-  return `<div class="avatar"><img src="dunnie-logo.jpg" alt="Dunnie" class="logo-dunnie"></div>`;
-}
-
-function avatarUser() {
-  const initial = (state.nombre || "T").trim().charAt(0).toUpperCase();
-  return `<div class="avatar">${escapeHtml(initial)}</div>`;
-}
-
-function pushHistory(role, content) {
-  state.history.push({ role, content });
-  state.history = state.history.slice(-16);
-}
+function escapeHtml(value) { return String(value).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;"); }
+function nl2br(value) { return escapeHtml(value).replace(/\n/g, "<br>"); }
+function setLogoSources() { el.logoEls.forEach(img => img.onerror = () => { if (LOGO_FALLBACK) img.src = LOGO_FALLBACK; }); }
+async function loadConfig() { const res = await fetch(CONFIG_URL); const data = await res.json(); state.config = data.config; }
+function openWidget() { state.open = true; el.widget.classList.remove("hidden"); el.screenHint.style.display = "none"; if (!el.messages.children.length) startFlow(); }
+function closeWidget() { state.open = false; el.widget.classList.add("hidden"); }
+function setProgress(text="") { el.progress.textContent = text; }
+function scrollBottom() { setTimeout(() => el.messages.scrollTop = el.messages.scrollHeight, 30); }
+function avatarBot() { return `<div class="avatar"><img src="dunnie-logo.jpg" alt="Dunnie" class="logo-dunnie"></div>`; }
+function avatarUser() { const initial = (state.nombre || "T").trim().charAt(0).toUpperCase(); return `<div class="avatar">${escapeHtml(initial)}</div>`; }
+function pushHistory(role, content) { state.history.push({ role, content }); state.history = state.history.slice(-16); }
 
 function addBubble(html, kind="bot", extraClass="") {
   const row = document.createElement("div");
@@ -110,26 +46,9 @@ function addBubble(html, kind="bot", extraClass="") {
   scrollBottom();
 }
 
-function addUser(text) {
-  pushHistory("user", text);
-  addBubble(nl2br(text), "user");
-}
-
-function typingOn() {
-  typingOff();
-  const row = document.createElement("div");
-  row.id = "typingRow";
-  row.className = "row";
-  row.innerHTML = `${avatarBot()}<div class="typing"><span></span><span></span><span></span></div>`;
-  el.messages.appendChild(row);
-  setLogoSources();
-  scrollBottom();
-}
-
-function typingOff() {
-  const t = document.getElementById("typingRow");
-  if (t) t.remove();
-}
+function addUser(text) { pushHistory("user", text); addBubble(nl2br(text), "user"); }
+function typingOn() { typingOff(); const row = document.createElement("div"); row.id = "typingRow"; row.className = "row"; row.innerHTML = `${avatarBot()}<div class="typing"><span></span><span></span><span></span></div>`; el.messages.appendChild(row); setLogoSources(); scrollBottom(); }
+function typingOff() { const t = document.getElementById("typingRow"); if (t) t.remove(); }
 
 async function bot(text, extraClass="") {
   typingOn();
@@ -140,41 +59,28 @@ async function bot(text, extraClass="") {
   addBubble(text, "bot", extraClass);
 }
 
-function setChips(items = []) {
+function setChips(items=[]) {
   el.chips.innerHTML = "";
-  for (const item of items) {
-    const button = document.createElement("button");
-    button.className = "chip";
-    button.textContent = item.label;
-    button.onclick = () => handleChoice(item.value, item.label);
-    el.chips.appendChild(button);
-  }
+  items.forEach(item => {
+    const b = document.createElement("button");
+    b.className = "chip";
+    b.textContent = item.label;
+    b.onclick = () => handleChoice(item.value, item.label);
+    el.chips.appendChild(b);
+  });
 }
-
-function clearChips() {
-  el.chips.innerHTML = "";
-}
-
-function containsCrisis(text) {
-  const t = String(text || "").toLowerCase();
-  return CRISIS_WORDS.some(k => t.includes(k));
-}
+function clearChips() { el.chips.innerHTML = ""; }
+function containsCrisis(text) { const t = String(text || "").toLowerCase(); return CRISIS_WORDS.some(k => t.includes(k)); }
 
 function getRecipient(type) {
   const staff = state.config.staff;
   const psych = staff.find(x => x.email === "a.parra@dunalastair.cl") || staff[0];
   if (type === "psi") return psych;
-  if (type === "coord") {
-    return staff.find(x => x.rol.includes("Coordinator") && x.niveles.includes(state.nivel))
-      || staff.find(x => x.rol.includes("Coordinator"))
-      || psych;
-  }
-  return staff.find(x => x.rol.includes("Head") && (x.niveles.includes(state.nivel) || x.niveles.includes("todos")))
-    || staff.find(x => x.rol.includes("Head"))
-    || psych;
+  if (type === "coord") return staff.find(x => x.rol.includes("Coordinator") && x.niveles.includes(state.nivel)) || staff.find(x => x.rol.includes("Coordinator")) || psych;
+  return staff.find(x => x.rol.includes("Head") && (x.niveles.includes(state.nivel) || x.niveles.includes("todos"))) || staff.find(x => x.rol.includes("Head")) || psych;
 }
 
-async function askModel(mode, payload = {}) {
+async function askModel(mode, payload={}) {
   const res = await fetch(RESPOND_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -197,6 +103,8 @@ async function askModel(mode, payload = {}) {
   });
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || "Error del servidor");
+  if (data.usedLocalFallback) console.warn("Dunnie fallback local activado:", data.fallbackError || "sin detalle");
+  else if (data.modelUsed) console.log("Modelo usado:", data.modelUsed);
   return data.text;
 }
 
@@ -205,15 +113,9 @@ async function crisisFlow() {
   state.stage = "crisis";
   clearChips();
   setProgress("");
-  await bot(
-    `Gracias por decírmelo. Lo que cuentas es importante y no deberías quedarte solo o sola con eso.<br><br><b>Busca ayuda ahora mismo</b> con un adulto de confianza, tu familia o alguien del colegio.<br><br><b>Fono Infancia:</b> 147<br><b>Saludable Mente:</b> 600 360 7777<br><br>Si estás en riesgo inmediato, pide ayuda presencial ahora mismo.`,
-    "crisis"
-  );
+  await bot(`Gracias por decírmelo. Lo que cuentas es importante y no deberías quedarte solo o sola con eso.<br><br><b>Busca ayuda ahora mismo</b> con un adulto de confianza, tu familia o alguien del colegio.<br><br><b>Fono Infancia:</b> 147<br><b>Saludable Mente:</b> 600 360 7777<br><br>Si estás en riesgo inmediato, pide ayuda presencial ahora mismo.`, "crisis");
   await bot(`También sería importante avisar cuanto antes a la psicóloga del colegio o a un adulto que pueda acompañarte físicamente.`);
-  setChips([
-    { label: "Quiero un borrador para escribir a la psicóloga", value: "letter_psi" },
-    { label: "Necesito ayuda para decírselo a un adulto", value: "tell_home" }
-  ]);
+  setChips([{ label: "Quiero un borrador para escribir a la psicóloga", value: "letter_psi" }, { label: "Necesito ayuda para decírselo a un adulto", value: "tell_home" }]);
 }
 
 async function startFlow() {
@@ -225,19 +127,13 @@ async function startFlow() {
 
 async function handleText(text) {
   addUser(text);
-  if (!state.crisis && containsCrisis(text)) {
-    await crisisFlow();
-    return;
-  }
+  if (!state.crisis && containsCrisis(text)) return crisisFlow();
 
   if (state.stage === "ask_name") {
     state.nombre = text.trim();
     state.stage = "ask_level";
     await bot(`Gracias${state.nombre ? `, <b>${escapeHtml(state.nombre)}</b>` : ""}. ¿En qué nivel estás este año? Si prefieres, también puedes no decirlo.`);
-    setChips([
-      ...state.config.levels.map(n => ({ label: n.label, value: n.value })),
-      { label: "Prefiero no decirlo", value: "no_level" }
-    ]);
+    setChips([...state.config.levels.map(n => ({ label: n.label, value: n.value })), { label: "Prefiero no decirlo", value: "no_level" }]);
     return;
   }
 
@@ -247,17 +143,13 @@ async function handleText(text) {
       const reply = await askModel("free_chat", { userMessage: text });
       state.summary = [state.summary, text].filter(Boolean).slice(-2).join(" | ").slice(-400);
       await bot(nl2br(reply));
-    } catch (error) {
+    } catch {
       await bot(`Te leí. Hubo un problema momentáneo al generar una respuesta, pero podemos seguir.`, "notice");
     }
-
     if (state.freeTurns >= 2 && !state.beckAnswers.length) {
       state.stage = "offer_questions";
       await bot(`Para entenderte mejor, te podría hacer <b>unas preguntas breves</b> sobre cómo te has sentido últimamente. ¿Te parece?`);
-      setChips([
-        { label: "Sí, hagámoslo", value: "start_beck" },
-        { label: "Prefiero seguir hablando", value: "continue_talk" }
-      ]);
+      setChips([{ label: "Sí, hagámoslo", value: "start_beck" }, { label: "Prefiero seguir hablando", value: "continue_talk" }]);
     } else {
       await bot(`Puedes seguir contándome, o si prefieres damos un siguiente paso más ordenado.`);
     }
@@ -280,27 +172,13 @@ async function handleText(text) {
 
 async function handleChoice(value, label) {
   addUser(label);
-
-  if (!state.crisis && containsCrisis(label)) {
-    await crisisFlow();
-    return;
-  }
+  if (!state.crisis && containsCrisis(label)) return crisisFlow();
 
   if (state.stage === "ask_level") {
     state.nivel = value === "no_level" ? "" : value;
     state.stage = "free_chat";
-    await bot(
-      state.nivel
-        ? `Perfecto. Lo tendré presente por si después quieres escribirle a alguien del colegio. ¿Cómo te has sentido últimamente?`
-        : `Está bien, no hay problema. Lo importante es que estás aquí. ¿Cómo te has sentido últimamente?`
-    );
-    setChips([
-      { label: "No lo estoy pasando bien", value: "bad" },
-      { label: "Me siento solo o sola", value: "lonely" },
-      { label: "Hay alguien que me molesta", value: "bullying" },
-      { label: "Me siento triste o sin energía", value: "sad" },
-      { label: "Solo quiero hablar", value: "talk" }
-    ]);
+    await bot(state.nivel ? `Perfecto. Lo tendré presente por si después quieres escribirle a alguien del colegio. ¿Cómo te has sentido últimamente?` : `Está bien, no hay problema. Lo importante es que estás aquí. ¿Cómo te has sentido últimamente?`);
+    setChips([{ label: "No lo estoy pasando bien", value: "bad" }, { label: "Me siento solo o sola", value: "lonely" }, { label: "Hay alguien que me molesta", value: "bullying" }, { label: "Me siento triste o sin energía", value: "sad" }, { label: "Solo quiero hablar", value: "talk" }]);
     return;
   }
 
@@ -308,16 +186,10 @@ async function handleChoice(value, label) {
     state.intent = value;
     state.freeTurns += 1;
     clearChips();
-    const promptMap = {
-      bad: "No lo estoy pasando bien.",
-      lonely: "Me siento solo o sola.",
-      bullying: "Hay alguien que me molesta o me trata mal.",
-      sad: "Me siento triste o con poca energía.",
-      talk: "Solo quiero hablar."
-    };
+    const map = { bad: "No lo estoy pasando bien.", lonely: "Me siento solo o sola.", bullying: "Hay alguien que me molesta o me trata mal.", sad: "Me siento triste o con poca energía.", talk: "Solo quiero hablar." };
     try {
-      const reply = await askModel("free_chat", { userMessage: promptMap[value] || label });
-      state.summary = [state.summary, promptMap[value] || label].filter(Boolean).slice(-2).join(" | ").slice(-400);
+      const reply = await askModel("free_chat", { userMessage: map[value] || label });
+      state.summary = [state.summary, map[value] || label].filter(Boolean).slice(-2).join(" | ").slice(-400);
       await bot(nl2br(reply));
     } catch {
       await bot(`Gracias por decirlo. Te escucho.`);
@@ -327,25 +199,18 @@ async function handleChoice(value, label) {
 
   if (state.stage === "offer_questions") {
     clearChips();
-    if (value === "start_beck") {
-      startBeck();
-    } else {
-      state.stage = "free_chat";
-      await bot(`De acuerdo. Podemos seguir hablando sin problema.`);
-    }
+    if (value === "start_beck") return startBeck();
+    state.stage = "free_chat";
+    await bot(`De acuerdo. Podemos seguir hablando sin problema.`);
     return;
   }
 
   if (state.stage === "post_beck") {
     clearChips();
-    if (value === "start_ebipq") {
-      startEbipq();
-    } else if (value === "contact_psi") {
-      startDraftFlow("psi");
-    } else {
-      state.stage = "free_chat";
-      await bot(`De acuerdo. Seguimos conversando.`);
-    }
+    if (value === "start_ebipq") return startEbipq();
+    if (value === "contact_psi") return startDraftFlow("psi");
+    state.stage = "free_chat";
+    await bot(`De acuerdo. Seguimos conversando.`);
     return;
   }
 
@@ -367,19 +232,14 @@ async function handleChoice(value, label) {
   if (state.stage === "draft_style") {
     clearChips();
     const [mode, recipientType] = value.split("|");
-    await buildDraft(mode, recipientType);
-    return;
+    return buildDraft(mode, recipientType);
   }
 
   if (state.stage === "after_draft") {
     clearChips();
     if (value === "more_letters") {
       state.stage = "post_assessment";
-      setChips([
-        { label: "Escribir a la psicóloga", value: "contact_psi" },
-        { label: "Escribir a mi coordinador/a", value: "contact_coord" },
-        { label: "Escribir a Head", value: "contact_head" }
-      ]);
+      setChips([{ label: "Escribir a la psicóloga", value: "contact_psi" }, { label: "Escribir a mi coordinador/a", value: "contact_coord" }, { label: "Escribir a Head", value: "contact_head" }]);
       return;
     }
     state.stage = "free_chat";
@@ -392,7 +252,6 @@ async function handleChoice(value, label) {
     if (value === "letter_psi") return startDraftFlow("psi");
     state.stage = "talk_home";
     await bot(`Está bien. Si quieres, te ayudo a pensar qué decirle ahora mismo a esa persona.`);
-    return;
   }
 }
 
@@ -401,17 +260,13 @@ function startBeck() {
   state.beckAnswers = [];
   state.beckScore = null;
   setProgress(`Pregunta 1 de ${state.config.bdiY.length}`);
-  bot(`Te haré 10 preguntas cortas sobre cómo te has sentido en las <b>últimas dos semanas</b>. Elige la opción que más se acerque a lo que te pasa.`).then(() => {
-    askBeckItem(0);
-  });
+  bot(`Te haré 10 preguntas cortas sobre cómo te has sentido en las <b>últimas dos semanas</b>. Elige la opción que más se acerque a lo que te pasa.`).then(() => askBeckItem(0));
 }
 
 function askBeckItem(idx) {
   const item = state.config.bdiY[idx];
   setProgress(`Pregunta ${idx + 1} de ${state.config.bdiY.length}`);
-  bot(item.q).then(() => {
-    setChips(item.opts.map((opt, i) => ({ label: opt, value: String(i) })));
-  });
+  bot(item.q).then(() => setChips(item.opts.map((opt, i) => ({ label: opt, value: String(i) }))));
 }
 
 function startEbipq() {
@@ -419,23 +274,18 @@ function startEbipq() {
   state.ebipqAnswers = [];
   state.ebipqScore = null;
   setProgress(`Pregunta 1 de ${state.config.ebipq.length}`);
-  bot(`Ahora te haré 5 preguntas breves sobre lo que ha pasado con otras personas en el colegio durante los últimos dos meses.`).then(() => {
-    askEbipqItem(0);
-  });
+  bot(`Ahora te haré 5 preguntas breves sobre lo que ha pasado con otras personas en el colegio durante los últimos dos meses.`).then(() => askEbipqItem(0));
 }
 
 function askEbipqItem(idx) {
   const item = state.config.ebipq[idx];
   setProgress(`Pregunta ${idx + 1} de ${state.config.ebipq.length}`);
-  bot(item.q).then(() => {
-    setChips(item.opts.map((opt, i) => ({ label: opt, value: String(i) })));
-  });
+  bot(item.q).then(() => setChips(item.opts.map((opt, i) => ({ label: opt, value: String(i) }))));
 }
 
 async function finishBeck() {
   setProgress("");
   state.beckScore = state.beckAnswers.reduce((a,b) => a + b, 0);
-
   if (state.beckScore <= 9) state.beckLevel = "normal";
   else if (state.beckScore <= 16) state.beckLevel = "leve";
   else if (state.beckScore <= 23) state.beckLevel = "moderado";
@@ -449,50 +299,31 @@ async function finishBeck() {
   }
 
   state.stage = "post_beck";
-
-  if (state.beckLevel === "moderado" || state.beckLevel === "severo" || state.beckLevel === "leve") {
+  if (["leve","moderado","severo"].includes(state.beckLevel)) {
     await bot(`Me gustaría revisar también si parte de esto se relaciona con lo que está pasando con otras personas en el colegio. Son solo 5 preguntas más.`);
-    setChips([
-      { label: "Sí, seguir", value: "start_ebipq" },
-      { label: "Prefiero escribir a la psicóloga", value: "contact_psi" },
-      { label: "Quiero seguir hablando", value: "keep_chat" }
-    ]);
+    setChips([{ label: "Sí, seguir", value: "start_ebipq" }, { label: "Prefiero escribir a la psicóloga", value: "contact_psi" }, { label: "Quiero seguir hablando", value: "keep_chat" }]);
   } else {
-    setChips([
-      { label: "Seguir conversando", value: "keep_chat" },
-      { label: "Hablar con la psicóloga", value: "contact_psi" }
-    ]);
+    setChips([{ label: "Seguir conversando", value: "keep_chat" }, { label: "Hablar con la psicóloga", value: "contact_psi" }]);
   }
 }
 
 async function finishEbipq() {
   setProgress("");
   state.ebipqScore = state.ebipqAnswers.reduce((a,b) => a + b, 0);
-
   try {
     const text = await askModel("impression", { userMessage: "" });
     await bot(nl2br(text), state.ebipqScore >= 8 ? "crisis" : "notice");
   } catch {
     await bot(`Lo que cuentas importa y hay adultos del colegio que pueden ayudarte a mirarlo con más cuidado.`, "notice");
   }
-
   state.stage = "post_assessment";
-  setChips([
-    { label: "Escribir a la psicóloga", value: "contact_psi" },
-    { label: "Escribir a mi coordinador/a", value: "contact_coord" },
-    { label: "Escribir a Head", value: "contact_head" },
-    { label: "Hablar con un adulto en casa", value: "tell_home" },
-    { label: "Seguir conversando", value: "keep_chat" }
-  ]);
+  setChips([{ label: "Escribir a la psicóloga", value: "contact_psi" }, { label: "Escribir a mi coordinador/a", value: "contact_coord" }, { label: "Escribir a Head", value: "contact_head" }, { label: "Hablar con un adulto en casa", value: "tell_home" }, { label: "Seguir conversando", value: "keep_chat" }]);
 }
 
 async function startDraftFlow(recipientType) {
   state.stage = "draft_style";
   await bot(`¿Cómo prefieres que quede redactado el mensaje?`);
-  setChips([
-    { label: "Como si lo escribiera yo", value: `student|${recipientType}` },
-    { label: "Como si lo escribiera Dunnie presentándome", value: `dunnie|${recipientType}` }
-  ]);
+  setChips([{ label: "Como si lo escribiera yo", value: `student|${recipientType}` }, { label: "Como si lo escribiera Dunnie presentándome", value: `dunnie|${recipientType}` }]);
 }
 
 async function buildDraft(mode, recipientType) {
@@ -503,55 +334,24 @@ async function buildDraft(mode, recipientType) {
   } catch {
     body = `Estimad@ ${recipient.nombre},\n\nMe gustaría conversar porque no lo estoy pasando del todo bien y me ayudaría tener un espacio para hablar.\n\nMuchas gracias.`;
   }
-
   const subject = recipientType === "psi" ? "Quisiera conversar" : "Solicitud de conversación";
   const mailto = `mailto:${encodeURIComponent(recipient.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-
-  const html = `
-    <div class="card-mail">
-      <b>Destinatario:</b> ${escapeHtml(recipient.nombre)}<br>
-      <b>Rol:</b> ${escapeHtml(recipient.rol)}<br>
-      <div class="tag">${escapeHtml(recipient.email)}</div>
-      <br>
-      <b>Asunto:</b> ${escapeHtml(subject)}<br><br>
-      ${nl2br(body)}
-      <div class="actions">
-        <a href="${mailto}">Abrir en tu correo</a>
-        <a href="#" data-copy="1">Copiar texto</a>
-      </div>
-    </div>
-  `;
+  const html = `<div class="card-mail"><b>Destinatario:</b> ${escapeHtml(recipient.nombre)}<br><b>Rol:</b> ${escapeHtml(recipient.rol)}<br><div class="tag">${escapeHtml(recipient.email)}</div><br><b>Asunto:</b> ${escapeHtml(subject)}<br><br>${nl2br(body)}<div class="actions"><a href="${mailto}">Abrir en tu correo</a><a href="#" data-copy="1">Copiar texto</a></div></div>`;
   addBubble(html, "bot");
   pushHistory("assistant", body);
   const card = el.messages.lastElementChild;
   const copyButton = card.querySelector('[data-copy="1"]');
-  if (copyButton) {
-    copyButton.addEventListener("click", async e => {
-      e.preventDefault();
-      await navigator.clipboard.writeText(`Asunto: ${subject}\n\n${body}`);
-    });
-  }
+  if (copyButton) copyButton.addEventListener("click", async e => { e.preventDefault(); await navigator.clipboard.writeText(`Asunto: ${subject}\n\n${body}`); });
   await bot(`Aquí tienes un borrador. <b>El envío debe hacerlo el propio estudiante desde su correo</b>. Dunnie no envía correos automáticamente.`);
   await bot(`También sería bueno contárselo a tus padres, apoderado u otro adulto de confianza. Cuando el malestar es importante o hay bullying, <b>no conviene dejar que esto siga solo</b>.`);
   state.stage = "after_draft";
-  setChips([
-    { label: "Escribir a otra persona", value: "more_letters" },
-    { label: "Seguir conversando", value: "continue_chat" }
-  ]);
+  setChips([{ label: "Escribir a otra persona", value: "more_letters" }, { label: "Seguir conversando", value: "continue_chat" }]);
 }
 
 el.launcherBtn.addEventListener("click", () => state.open ? closeWidget() : openWidget());
 el.closeBtn.addEventListener("click", closeWidget);
-el.input.addEventListener("input", () => {
-  el.input.style.height = "auto";
-  el.input.style.height = Math.min(el.input.scrollHeight, 110) + "px";
-});
-el.input.addEventListener("keydown", e => {
-  if (e.key === "Enter" && !e.shiftKey) {
-    e.preventDefault();
-    submitText();
-  }
-});
+el.input.addEventListener("input", () => { el.input.style.height = "auto"; el.input.style.height = Math.min(el.input.scrollHeight, 110) + "px"; });
+el.input.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submitText(); } });
 el.send.addEventListener("click", submitText);
 
 function submitText() {
@@ -571,10 +371,7 @@ el.chips.addEventListener("click", async e => {
     if (selected > -1) {
       addUser(button.textContent);
       clearChips();
-      if (state.beckAnswers.length === 8 && selected >= 2 && !state.crisis) {
-        await crisisFlow();
-        return;
-      }
+      if (state.beckAnswers.length === 8 && selected >= 2 && !state.crisis) return crisisFlow();
       state.beckAnswers.push(selected);
       if (state.beckAnswers.length < state.config.bdiY.length) askBeckItem(state.beckAnswers.length);
       else finishBeck();
@@ -591,7 +388,6 @@ el.chips.addEventListener("click", async e => {
       if (state.ebipqAnswers.length < state.config.ebipq.length) askEbipqItem(state.ebipqAnswers.length);
       else finishEbipq();
     }
-    return;
   }
 });
 
