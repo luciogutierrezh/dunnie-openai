@@ -16,13 +16,15 @@ const PORT = process.env.PORT || 3000;
 
 const MODELS = {
   primaryChat: process.env.OPENAI_MODEL_PRIMARY_CHAT || "gpt-5.4-mini",
-  primaryClinical: process.env.OPENAI_MODEL_PRIMARY_CLINICAL || "gpt-5.4",
+  primaryClinical: process.env.OPENAI_MODEL_PRIMARY_CLINICAL || "gpt-5.4-mini",
   primaryUtility: process.env.OPENAI_MODEL_PRIMARY_UTILITY || "gpt-5.4-nano",
   fallbackA: process.env.OPENAI_MODEL_FALLBACK_A || "gpt-5.4-nano",
   fallbackB: process.env.OPENAI_MODEL_FALLBACK_B || "gpt-4.1-mini"
 };
 
-const openai = process.env.OPENAI_API_KEY ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY }) : null;
+const openai = process.env.OPENAI_API_KEY
+  ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
+  : null;
 
 app.use(cors());
 app.use(express.json({ limit: "1mb" }));
@@ -54,32 +56,58 @@ function buildContextBlock(state = {}, mode = "free_chat") {
     `Nivel: ${safeText(state.nivel) || "No informado"}`,
     `Tema declarado: ${safeText(state.intent) || "No informado"}`,
     `Resumen previo: ${safeText(state.summary) || "Sin resumen"}`,
-    `BDI-Y score: ${state.beckScore ?? "No aplicado"}`,
-    `BDI-Y nivel: ${safeText(state.beckLevel) || "No aplicado"}`,
-    `EBIPQ score: ${state.ebipqScore ?? "No aplicado"}`,
-    `Tipo de destinatario solicitado: ${safeText(state.recipientType) || "No aplica"}`
+    `BDI-Y score interno: ${state.beckScore ?? "No aplicado"}`,
+    `BDI-Y nivel interno: ${safeText(state.beckLevel) || "No aplicado"}`,
+    `EBIPQ score interno: ${state.ebipqScore ?? "No aplicado"}`,
+    `Apoyo escolar sugerido: ${state.supportSuggested ? "sí" : "no"}`,
+    `Riesgo detectado por reglas internas: ${state.riskDetected ? "sí" : "no"}`
   ].join("\n");
 }
 
 function extractText(response) {
   if (!response) return "";
-  if (typeof response.output_text === "string" && response.output_text.trim()) return response.output_text.trim();
+  if (typeof response.output_text === "string" && response.output_text.trim()) {
+    return response.output_text.trim();
+  }
+
   const output = Array.isArray(response.output) ? response.output : [];
   const parts = [];
+
   for (const item of output) {
     if (!item || !Array.isArray(item.content)) continue;
     for (const c of item.content) {
-      if ((c.type === "output_text" || c.type === "text") && c.text) parts.push(c.text);
+      if ((c.type === "output_text" || c.type === "text") && c.text) {
+        parts.push(c.text);
+      }
     }
   }
+
   return parts.join("\n").trim();
 }
 
 function classifyTask({ mode = "free_chat", state = {}, userMessage = "" }) {
-  const text = `${safeText(userMessage)} ${safeText(state.summary)} ${safeText(state.intent)}`.toLowerCase();
-  const riskHints = ["suicid","matarme","quiero morir","hacerme daño","autoles","cortarme","no quiero vivir","kill myself","hurt myself","self harm"];
-  const sensitive = riskHints.some(k => text.includes(k)) ||
-    ["moderado","severo"].includes(safeText(state.beckLevel).toLowerCase()) ||
+  const text = `${safeText(userMessage)} ${safeText(state.summary)} ${safeText(
+    state.intent
+  )}`.toLowerCase();
+
+  const riskHints = [
+    "suicid",
+    "matarme",
+    "quiero morir",
+    "morirme",
+    "hacerme daño",
+    "autoles",
+    "cortarme",
+    "no quiero vivir",
+    "kill myself",
+    "hurt myself",
+    "self harm"
+  ];
+
+  const sensitive =
+    riskHints.some((k) => text.includes(k)) ||
+    state.riskDetected ||
+    ["moderado", "severo"].includes(safeText(state.beckLevel).toLowerCase()) ||
     (typeof state.ebipqScore === "number" && state.ebipqScore >= 8);
 
   if (mode === "draft_email") return "utility";
@@ -89,34 +117,67 @@ function classifyTask({ mode = "free_chat", state = {}, userMessage = "" }) {
 }
 
 function getModelChain(taskType) {
-  if (taskType === "clinical") return [MODELS.primaryClinical, MODELS.primaryChat, MODELS.fallbackA, MODELS.fallbackB];
-  if (taskType === "utility") return [MODELS.primaryUtility, MODELS.fallbackA, MODELS.primaryChat, MODELS.fallbackB];
+  if (taskType === "clinical") {
+    return [MODELS.primaryClinical, MODELS.primaryChat, MODELS.fallbackA, MODELS.fallbackB];
+  }
+
+  if (taskType === "utility") {
+    return [MODELS.primaryUtility, MODELS.fallbackA, MODELS.primaryChat, MODELS.fallbackB];
+  }
+
   return [MODELS.primaryChat, MODELS.fallbackA, MODELS.primaryUtility, MODELS.fallbackB];
 }
 
 function isRetryable(error) {
   const status = error?.status || error?.response?.status;
   const code = error?.code || error?.error?.code || "";
-  return status === 429 || status === 500 || status === 502 || status === 503 || status === 504 ||
-    code === "rate_limit_exceeded" || code === "insufficient_quota";
+  return (
+    status === 429 ||
+    status === 500 ||
+    status === 502 ||
+    status === 503 ||
+    status === 504 ||
+    code === "rate_limit_exceeded" ||
+    code === "insufficient_quota"
+  );
 }
 
 function localFallback(mode, state = {}, recipient = null) {
+  const supportive = [
+    "Te leí. ¿Puedes decirlo con otras palabras?",
+    "Creo que me perdí un poco. Sigamos con calma.",
+    "Gracias por escribirlo. Podemos ordenarlo paso a paso.",
+    "Estoy aquí. Puedes decirlo más simple si quieres."
+  ];
+
   if (mode === "draft_email") {
-    const toName = safeText(recipient?.nombre) || "[destinatario]";
-    return `Estimad@ ${toName},\n\nMe gustaría conversar porque no lo estoy pasando del todo bien y me ayudaría tener un espacio para hablar.\n\nMuchas gracias.`;
+    return "Hola,\n\nMe gustaría conversar con alguien del colegio porque hay cosas que me han estado costando.\n\nGracias.";
   }
+
   if (mode === "impression") {
-    if (["moderado","severo"].includes(safeText(state.beckLevel).toLowerCase()) || (typeof state.ebipqScore === "number" && state.ebipqScore >= 8)) {
-      return "Lo que aparece aquí podría indicar un malestar importante. Sería recomendable que esto no quede solo entre tú y Dunnie y que puedas pedir apoyo a un adulto de confianza o a un profesional del colegio.";
-    }
-    return "Lo que cuentas merece atención y cuidado. No hace falta esperar a sentirte mucho peor para hablar con alguien que pueda ayudarte.";
+    return "Gracias por responder. Si esto te sigue preocupando, puedo ayudarte a escribir al apoyo escolar.";
   }
-  return "Te leí. Hubo un problema momentáneo con la respuesta generativa, pero sigo aquí contigo. Si quieres, puedes seguir contándome o elegir una de las opciones para avanzar.";
+
+  return supportive[Math.floor(Math.random() * supportive.length)];
+}
+
+function buildUserPrompt({ mode, userMessage, state, recipient, draftMode }) {
+  const contextBlock = buildContextBlock(state, mode);
+
+  if (mode === "draft_email") {
+    return `Contexto interno:\n${contextBlock}\n\nRedacta un correo breve para ${safeText(recipient?.email) || "psicologosdunalastair@gmail.com"}.\nModo: ${safeText(draftMode) || "student"}.\nNo menciones diagnósticos, escalas, puntajes, gravedad clínica ni teléfonos.\nMáximo 90 palabras.`;
+  }
+
+  if (mode === "impression") {
+    return `Contexto interno:\n${contextBlock}\n\nRedacta una respuesta breve para el estudiante.\nNo menciones puntajes, escalas, diagnósticos, gravedad clínica ni teléfonos.\nSi parece que necesita apoyo, ofrece escribir a psicologosdunalastair@gmail.com.\nMáximo 55 palabras.`;
+  }
+
+  return `Contexto interno:\n${contextBlock}\n\nMensaje del estudiante:\n${safeText(userMessage)}\n\nResponde como Dunnie en máximo 60 palabras.\nNo menciones diagnósticos, escalas, teléfonos ni servicios externos.\nSi no entiendes, pide que lo diga de otra forma, pero no repitas siempre lo mismo.`;
 }
 
 async function callOpenAIWithFallback(payload) {
-  const models = getModelChain(classifyTask(payload));
+  const taskType = classifyTask(payload);
+  const models = getModelChain(taskType);
   let lastError = null;
 
   for (const model of models) {
@@ -126,6 +187,7 @@ async function callOpenAIWithFallback(payload) {
         instructions: systemPrompt,
         input: payload.input
       });
+
       return {
         text: extractText(response),
         model,
@@ -140,6 +202,7 @@ async function callOpenAIWithFallback(payload) {
         code: error?.code || error?.error?.code || null,
         message: error?.message || null
       });
+
       if (!isRetryable(error)) break;
     }
   }
@@ -175,28 +238,30 @@ app.get("/api/config", async (req, res) => {
 app.post("/api/respond", async (req, res) => {
   try {
     if (!openai) {
-      return res.status(500).json({ error: "OPENAI_API_KEY no está configurada en el servidor." });
+      return res.status(500).json({
+        error: "OPENAI_API_KEY no está configurada en el servidor."
+      });
     }
 
-    const { mode = "free_chat", userMessage = "", state = {}, history = [], recipient = null } = req.body || {};
-    const contextBlock = buildContextBlock(state, mode);
+    const {
+      mode = "free_chat",
+      userMessage = "",
+      state = {},
+      history = [],
+      recipient = null,
+      draftMode = ""
+    } = req.body || {};
 
-    let userPrompt = "";
-    if (mode === "free_chat") {
-      userPrompt = `Contexto estructurado:\n${contextBlock}\n\nMensaje del estudiante:\n${safeText(userMessage)}\n\nResponde como Dunnie.`;
-    } else if (mode === "impression") {
-      userPrompt = `Contexto estructurado:\n${contextBlock}\n\nCon esos antecedentes, redacta una impresión breve, prudente, clara y sin diagnóstico formal.`;
-    } else if (mode === "draft_email") {
-      userPrompt = `Contexto estructurado:\n${contextBlock}\n\nDestinatario:\nNombre: ${safeText(recipient?.nombre)}\nRol: ${safeText(recipient?.rol)}\nCorreo: ${safeText(recipient?.email)}\n\nRedacta solo el cuerpo del correo.`;
-    } else {
-      userPrompt = `Contexto estructurado:\n${contextBlock}\n\nMensaje: ${safeText(userMessage)}`;
-    }
+    const userPrompt = buildUserPrompt({ mode, userMessage, state, recipient, draftMode });
 
     const compactHistory = Array.isArray(history)
-      ? history.slice(-8).map(item => ({
-          role: item.role === "assistant" ? "assistant" : "user",
-          content: safeText(item.content)
-        })).filter(item => item.content)
+      ? history
+          .slice(-6)
+          .map((item) => ({
+            role: item.role === "assistant" ? "assistant" : "user",
+            content: safeText(item.content)
+          }))
+          .filter((item) => item.content)
       : [];
 
     const result = await callOpenAIWithFallback({
@@ -204,10 +269,8 @@ app.post("/api/respond", async (req, res) => {
       state,
       recipient,
       userMessage,
-      input: [
-        ...compactHistory,
-        { role: "user", content: userPrompt }
-      ]
+      draftMode,
+      input: [...compactHistory, { role: "user", content: userPrompt }]
     });
 
     res.json({
@@ -219,7 +282,9 @@ app.post("/api/respond", async (req, res) => {
     });
   } catch (error) {
     console.error("RESPOND ERROR:", error);
-    res.status(500).json({ error: error?.message || "No fue posible generar una respuesta en este momento." });
+    res.status(500).json({
+      error: error?.message || "No fue posible generar una respuesta en este momento."
+    });
   }
 });
 
@@ -230,7 +295,7 @@ app.get("/", (req, res) => {
 loadConfig()
   .then(() => {
     app.listen(PORT, () => {
-      console.log(`Dunnie optimized running on port ${PORT}`);
+      console.log(`Dunnie v2 running on port ${PORT}`);
     });
   })
   .catch((error) => {

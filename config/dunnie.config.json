@@ -1,88 +1,12 @@
 {
   "schoolName": "Colegio Dunalastair Las Condes",
-  "crisisContacts": [
-    {
-      "label": "Fono Infancia",
-      "value": "147"
-    },
-    {
-      "label": "Saludable Mente",
-      "value": "600 360 7777"
-    }
-  ],
+  "supportEmail": "psicologosdunalastair@gmail.com",
+  "supportPeople": "Mr Daniel López, Miss Ariam Parra y Miss Valentina Contreras",
   "staff": [
     {
-      "nombre": "Ariam Constanza Parra Sandoval",
-      "rol": "Psicóloga Equipo Multidisciplinario",
-      "email": "a.parra@dunalastair.cl",
-      "niveles": [
-        "todos"
-      ]
-    },
-    {
-      "nombre": "Valentina Contreras Valenzuela",
-      "rol": "Psicóloga Equipo Multidisciplinario",
-      "email": "v.contreras@dunalastair.cl",
-      "niveles": [
-        "todos"
-      ]
-    },
-    {
-      "nombre": "María Jesús Antúnez Booth",
-      "rol": "Programme Coordinator",
-      "email": "mj.antunez@dunalastair.cl",
-      "niveles": [
-        "5to básico",
-        "6to básico"
-      ]
-    },
-    {
-      "nombre": "Daniel López Caviedes",
-      "rol": "Programme Coordinator",
-      "email": "d.lopez@dunalastair.cl",
-      "niveles": [
-        "7mo básico",
-        "8vo básico",
-        "1ro medio",
-        "2do medio",
-        "3ro medio",
-        "4to medio"
-      ]
-    },
-    {
-      "nombre": "Tamara Cáceres Vidal",
-      "rol": "Safeguarding Programme Coordinator",
-      "email": "t.caceres@dunalastair.cl",
-      "niveles": [
-        "7mo básico",
-        "8vo básico"
-      ]
-    },
-    {
-      "nombre": "Sylvia Maldonado Magallanes",
-      "rol": "Safeguarding Equipo Multidisciplinario",
-      "email": "s.maldonado@dunalastair.cl",
-      "niveles": [
-        "todos"
-      ]
-    },
-    {
-      "nombre": "Pascal Contreras Molina",
-      "rol": "Head Senior",
-      "email": "p.contreras@dunalastair.cl",
-      "niveles": [
-        "7mo básico",
-        "8vo básico",
-        "1ro medio",
-        "2do medio",
-        "3ro medio",
-        "4to medio"
-      ]
-    },
-    {
-      "nombre": "Virginia Campos Santa María",
-      "rol": "Head Mistress",
-      "email": "v.campos@dunalastair.cl",
+      "nombre": "Equipo de apoyo Dunalastair Las Condes",
+      "rol": "Psicología y convivencia escolar",
+      "email": "psicologosdunalastair@gmail.com",
       "niveles": [
         "todos"
       ]

@@ -1,49 +1,65 @@
-# Dunnie optimized
+# Dunnie 2.0
 
-Versión optimizada para pruebas con arquitectura híbrida de modelos.
+Versión completa lista para GitHub, Render y Wix.
 
-## Qué incluye
+## Cambios principales
 
-- widget visual con logo integrado
-- backend seguro con OpenAI API
-- routing de modelos por tipo de tarea
-- fallback automático entre modelos
-- fallback local seguro si no hay cuota o falla la API
-- estructura lista para crecer
+- Inicio más breve y claro para jóvenes.
+- Nombre o apodo reducido a una sola palabra.
+- Avatar del usuario basado en la primera letra del nombre.
+- Input bloqueado cuando el usuario debe elegir opciones.
+- Corrección de duplicación visual en Beck y EBIPQ.
+- Sin teléfonos, sin servicios externos, sin municipalidades, sin clínicas.
+- Sin diagnósticos visibles ni conclusiones clínicas.
+- Escalas usadas solo como decisión interna.
+- Derivación única a psicologosdunalastair@gmail.com.
+- Respuestas más breves.
+- Prompt de sistema ajustado para lenguaje adolescente.
 
-## Modelos
-
-- conversación libre: OPENAI_MODEL_PRIMARY_CHAT
-- impresiones delicadas: OPENAI_MODEL_PRIMARY_CLINICAL
-- correos y tareas utilitarias: OPENAI_MODEL_PRIMARY_UTILITY
-- fallback A y B automáticos
-
-## Recomendación para pruebas
-
-- OPENAI_MODEL_PRIMARY_CHAT=gpt-5.4-mini
-- OPENAI_MODEL_PRIMARY_CLINICAL=gpt-5.4
-- OPENAI_MODEL_PRIMARY_UTILITY=gpt-5.4-nano
-- OPENAI_MODEL_FALLBACK_A=gpt-5.4-nano
-- OPENAI_MODEL_FALLBACK_B=gpt-4.1-mini
-
-Si quieres gastar todavía menos, deja el clínico también en gpt-5.4-mini.
-
-## Cómo correr
-
-1. Copia .env.example a .env
-2. Agrega OPENAI_API_KEY
-3. npm install
-4. npm start
-
-## Archivos clave
+## Estructura
 
 - server.js
+- package.json
+- render.yaml
 - config/dunnie.config.json
 - config/system-prompt.md
 - public/index.html
 - public/app.js
 - public/styles.css
+- public/dunnie-logo.jpg
+- public/wix-embed-snippet.html
+
+## Deploy en Render
+
+Build Command:
+
+```bash
+npm install
+```
+
+Start Command:
+
+```bash
+npm start
+```
+
+Variables recomendadas:
+
+```text
+OPENAI_API_KEY=sk-...
+OPENAI_MODEL_PRIMARY_CHAT=gpt-5.4-mini
+OPENAI_MODEL_PRIMARY_CLINICAL=gpt-5.4-mini
+OPENAI_MODEL_PRIMARY_UTILITY=gpt-5.4-nano
+OPENAI_MODEL_FALLBACK_A=gpt-5.4-nano
+OPENAI_MODEL_FALLBACK_B=gpt-4.1-mini
+```
 
 ## Wix
 
-Usa el archivo public/wix-embed-snippet.html como base para incrustarlo por iframe.
+Usa el contenido de:
+
+```text
+public/wix-embed-snippet.html
+```
+
+cambiando la URL por tu URL real de Render.
